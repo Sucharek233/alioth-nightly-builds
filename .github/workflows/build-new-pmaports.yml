@@ -64,7 +64,7 @@ jobs:
 
       - name: Build Alioth-patched ModemManager
         run: |
-          pmbootstrap -v build --arch aarch64 modemmanager
+          pmbootstrap -v build --arch aarch64 modemmanager --force
           test -f "$HOME/.local/var/pmbootstrap/packages/edge/aarch64/modemmanager-1.25.95_git20261005-r4.apk"
 
       - name: Build xiaomi-alioth image
