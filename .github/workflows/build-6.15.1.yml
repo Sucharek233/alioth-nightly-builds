@@ -1,6 +1,7 @@
 # Builds xiaomi-alioth images with kernel 6.15.1
 # (mainlining/linux, branch nikroks/alioth, built via pmbootstrap envkernel)
-# using the device/firmware/kernel packages from Ayushskull7/pmaports-alioth-new.
+# using the device/firmware/kernel packages from the kernel-6.15.1 branch
+# of Sucharek233/pmaports-alioth.
 #
 # Fork tip: every build-*.yml workflow in this directory is independent.
 # Delete the versions you don't need, or run just one from the Actions tab.
@@ -32,18 +33,25 @@ jobs:
       - name: Set up pmaports packages
         run: |
           echo -e '\n\n' | pmbootstrap init || true
-          cd ~/.local/var/pmbootstrap/cache_git/pmaports
-          git remote get-url github 2>/dev/null || \
-          git remote add github https://github.com/Ayushskull7/pmaports-alioth-new
-          git fetch github main
-          git checkout github/main -- device-xiaomi-alioth/
-          git checkout github/main -- firmware-xiaomi-alioth/
-          git checkout github/main -- linux-postmarketos-qcom-sm8250-alioth/
-          mv device-xiaomi-alioth device/testing/
-          mv firmware-xiaomi-alioth device/testing/
-          mv linux-postmarketos-qcom-sm8250-alioth device/testing/
+          PMAPORTS="$HOME/.local/var/pmbootstrap/cache_git/pmaports"
+          mkdir -p "$PMAPORTS/device/testing"
 
-          git status
+          git clone --depth=1 --branch kernel-6.15.1 \
+            https://github.com/Sucharek233/pmaports-alioth.git pmaports-alioth
+
+          rm -rf \
+            "$PMAPORTS/device/testing/device-xiaomi-alioth" \
+            "$PMAPORTS/device/testing/firmware-xiaomi-alioth" \
+            "$PMAPORTS/device/testing/linux-postmarketos-qcom-sm8250-alioth"
+          cp -a pmaports-alioth/device-xiaomi-alioth \
+            pmaports-alioth/firmware-xiaomi-alioth \
+            pmaports-alioth/linux-postmarketos-qcom-sm8250-alioth \
+            "$PMAPORTS/device/testing/"
+
+          test -f "$PMAPORTS/device/testing/linux-postmarketos-qcom-sm8250-alioth/APKBUILD"
+          grep -E '^pkgver=|^_tag=' \
+            "$PMAPORTS/device/testing/linux-postmarketos-qcom-sm8250-alioth/APKBUILD"
+          git -C "$PMAPORTS" status --short
 
       - name: Clone kernel sources
         run: |
