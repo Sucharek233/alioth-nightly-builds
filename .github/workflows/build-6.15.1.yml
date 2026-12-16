@@ -1,12 +1,20 @@
-name: Build images
+# Builds xiaomi-alioth images with kernel 6.15.1
+# (mainlining/linux, branch nikroks/alioth, built via pmbootstrap envkernel)
+# using the device/firmware/kernel packages from Ayushskull7/pmaports-alioth-new.
+#
+# Fork tip: every build-*.yml workflow in this directory is independent.
+# Delete the versions you don't need, or run just one from the Actions tab.
+
+name: Build kernel 6.15.1
 on:
-  push:
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * 5' # Run every friday at midnight
-
-env:
-  KERNEL_BRANCH: 6.12.1
+    - cron: '0 0 * * 5' # Run every Friday at midnight UTC
+  push:
+    paths:
+      - '.github/workflows/build-6.15.1.yml'
+      - 'xiaomi-alioth.cfg'
+      - 'alioth_defconfig'
 
 jobs:
   build-image:
@@ -26,7 +34,7 @@ jobs:
           ln -s "$PWD/pmbootstrap/pmbootstrap.py" ~/.local/bin/pmbootstrap
           pmbootstrap --version
 
-      - name: Set up pmaports
+      - name: Set up pmaports packages
         run: |
           echo -e '\n\n' | pmbootstrap init || true
           cd ~/.local/var/pmbootstrap/cache_git/pmaports
@@ -46,11 +54,11 @@ jobs:
         run: |
           git clone https://github.com/mainlining/linux.git --single-branch --branch nikroks/alioth --depth 1 ./linux
 
-      - name: Choose any SM8250 device in pmbootstrap to build kernel
+      - name: Select xiaomi-alioth configuration
         run: |
           cp xiaomi-alioth.cfg ~/.config/pmbootstrap_v3.cfg
 
-      - name: Compile kernel with envkernel
+      - name: Build kernel 6.15.1
         run: |
           cd linux
           cp ../alioth_defconfig arch/arm64/configs
@@ -59,47 +67,52 @@ jobs:
           make alioth_defconfig
           echo "===== VERIFYING CRITICAL KERNEL OPTIONS ====="
           CONFIG=.output/.config
-          
+
           grep -E "CONFIG_ARM64_VA_BITS=48" $CONFIG
           grep -E "CONFIG_PGTABLE_LEVELS=4" $CONFIG
-          
+
           grep -E "^# CONFIG_EFI_ZBOOT is not set" $CONFIG
-          
+
           grep -E "CONFIG_USB=y" $CONFIG
           grep -E "CONFIG_USB_DWC3=y" $CONFIG
           grep -E "CONFIG_USB_DWC3_QCOM=y" $CONFIG
           grep -E "CONFIG_USB_STORAGE=y" $CONFIG
           grep -E "CONFIG_USB_UAS=y" $CONFIG
           grep -E "CONFIG_USB_ROLE_SWITCH=y" $CONFIG
-          
+
           grep -E "CONFIG_SCSI=y" $CONFIG
           grep -E "CONFIG_BLK_DEV_SD=y" $CONFIG
-          
           grep -E "CONFIG_NTFS3_FS=y" $CONFIG
           grep -E "CONFIG_VFAT_FS=y" $CONFIG
           grep -E "CONFIG_FAT_FS=y" $CONFIG
-          
+
           echo "===== KERNEL CONFIG VERIFICATION DONE ====="
           make -j$(nproc)
           pmbootstrap build --envkernel linux-postmarketos-qcom-sm8250-alioth
 
-      - name: Create artifact directory
-        run: |
-          mkdir out
-
-      - name: Build xiaomi-alioth
+      - name: Build xiaomi-alioth image
         run: |
           cp xiaomi-alioth.cfg ~/.config/pmbootstrap_v3.cfg
 
           pmbootstrap install --password 147147
 
           pmbootstrap export
-          cp /tmp/postmarketOS-export/boot.img out/boot-xiaomi-alioth.img
-          cp /tmp/postmarketOS-export/xiaomi-alioth.img out/rootfs-xiaomi-alioth.img
+          mkdir -p out
+          cp /tmp/postmarketOS-export/boot.img out/boot-xiaomi-alioth-6.15.1.img
+          cp /tmp/postmarketOS-export/xiaomi-alioth.img out/rootfs-xiaomi-alioth-6.15.1.img
 
-      - name: Upload artifacts
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: xiaomi-alioth
-          path: out/*-alioth.img*
+          name: xiaomi-alioth-6.15.1
+          path: out/*.img
+          retention-days: 90
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-6.15.1
+          path: ~/.local/var/pmbootstrap/log.txt
+          if-no-files-found: warn
           retention-days: 90
