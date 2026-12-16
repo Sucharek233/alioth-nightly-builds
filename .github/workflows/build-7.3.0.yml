@@ -10,10 +10,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 0 * * 5' # Run every Friday at midnight UTC
-  push:
-    paths:
-      - '.github/workflows/build-7.3.0.yml'
-      - 'xiaomi-alioth.cfg'
 
 jobs:
   build-image:
