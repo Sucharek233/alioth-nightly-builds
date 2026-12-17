@@ -5,7 +5,7 @@
 # Fork tip: every build-*.yml workflow in this directory is independent.
 # Delete the versions you don't need, or run just one from the Actions tab.
 
-name: Build kernel 7.3.0
+name: Build images - kernel 7.3.0
 on:
   workflow_dispatch:
   schedule:
@@ -64,7 +64,7 @@ jobs:
         run: |
           cp xiaomi-alioth.cfg ~/.config/pmbootstrap_v3.cfg
 
-      - name: Build kernel 7.3.0
+      - name: Build images - kernel 7.3.0
         run: |
           pmbootstrap -v build linux-postmarketos-qcom-sm8250-alioth
 
